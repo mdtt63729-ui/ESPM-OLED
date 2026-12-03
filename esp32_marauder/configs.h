@@ -760,8 +760,11 @@
     #define HAS_NIMBLE_2
     #define HAS_IDF_3
     #define HAS_DIRECT_UPLOAD
-    // A plain ESP32-WROOM-32 has no SD card, no PSRAM and no 5 GHz radio, so
-    // HAS_SD / USE_SD / HAS_C5_SD / HAS_DUAL_BAND / HAS_PSRAM stay undefined.
+    // SD support is compiled in so the shared sd_obj links; with no card
+    // inserted initSD() returns false and the SD menus report no card.
+    #define HAS_SD
+    #define USE_SD
+    // No PSRAM, no 5 GHz radio: HAS_C5_SD / HAS_DUAL_BAND / HAS_PSRAM stay off.
   #endif
 
   #if defined(MARAUDER_M5_NANO_C6)
@@ -2970,6 +2973,10 @@
       #define SD_CS 5
     #endif
 
+    #ifdef MARAUDER_ESP32_SH1106
+      #define SD_CS 5
+    #endif
+
   #endif
   //// END SD DEFINITIONS
 
@@ -3535,6 +3542,12 @@
       #define SD_MISO 8
       #define SD_MOSI 4
       #define SD_SCK  6
+    #endif
+
+    #ifdef MARAUDER_ESP32_SH1106
+      #define SD_MISO 19
+      #define SD_MOSI 23
+      #define SD_SCK  18
     #endif
   #endif
   //// END STUPID CYD STUFF
