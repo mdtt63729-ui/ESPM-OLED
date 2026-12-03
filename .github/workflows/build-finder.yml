@@ -43,10 +43,10 @@ jobs:
           esptool.py --chip esp32 merge_bin \
             -o out/OLED_FINDER_merged.bin \
             --flash_mode dio --flash_freq 40m --flash_size 4MB \
-            0x1000 out/oled_finder.ino.bootloader.bin \
-            0x8000 out/oled_finder.ino.partitions.bin \
+            0x1000 out/finder.ino.bootloader.bin \
+            0x8000 out/finder.ino.partitions.bin \
             0xe000 "$BOOT_APP0" \
-            0x10000 out/oled_finder.ino.bin
+            0x10000 out/finder.ino.bin
           ls -lh out
 
       - name: Upload artifact
