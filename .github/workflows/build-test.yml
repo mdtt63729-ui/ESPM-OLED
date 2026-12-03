@@ -1,0 +1,57 @@
+name: Build SH1106 diagnostic
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'test/sh1106_test/**'
+      - '.github/workflows/build-test.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install arduino-cli
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | sh
+          echo "$PWD/bin" >> $GITHUB_PATH
+
+      - name: Install ESP32 core 3.3.4
+        run: |
+          export PATH="$PWD/bin:$PATH"
+          arduino-cli core update-index --additional-urls https://github.com/espressif/arduino-esp32/releases/download/3.3.4/package_esp32_dev_index.json
+          arduino-cli core install esp32:esp32@3.3.4 --additional-urls https://github.com/espressif/arduino-esp32/releases/download/3.3.4/package_esp32_dev_index.json
+
+      - name: Compile diagnostic
+        run: |
+          export PATH="$PWD/bin:$PATH"
+          arduino-cli compile \
+            --fqbn "esp32:esp32:d32:PartitionScheme=min_spiffs" \
+            --warnings none \
+            --output-dir "$PWD/out" \
+            test/sh1106_test
+          ls -lh out
+
+      - name: Merge to a single flashable image
+        run: |
+          pip install --quiet esptool
+          BOOT_APP0=$(find "$HOME/.arduino15/packages/esp32" -name "boot_app0.bin" | head -1)
+          esptool.py --chip esp32 merge_bin \
+            -o out/SH1106_TEST_merged.bin \
+            --flash_mode dio --flash_freq 40m --flash_size 4MB \
+            0x1000 out/sh1106_test.ino.bootloader.bin \
+            0x8000 out/sh1106_test.ino.partitions.bin \
+            0xe000 "$BOOT_APP0" \
+            0x10000 out/sh1106_test.ino.bin
+          ls -lh out
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SH1106-TEST-bin
+          path: out/SH1106_TEST_merged.bin
+          retention-days: 7
