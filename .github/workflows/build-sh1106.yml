@@ -1,0 +1,88 @@
+name: Build ESP32Marauder SH1106
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install arduino-cli
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | sh
+          echo "$PWD/bin" >> $GITHUB_PATH
+          ./bin/arduino-cli version
+
+      - name: Install ESP32 core 3.3.4
+        run: |
+          export PATH="$PWD/bin:$PATH"
+          arduino-cli core update-index --additional-urls https://github.com/espressif/arduino-esp32/releases/download/3.3.4/package_esp32_dev_index.json
+          arduino-cli core install esp32:esp32@3.3.4 --additional-urls https://github.com/espressif/arduino-esp32/releases/download/3.3.4/package_esp32_dev_index.json
+          arduino-cli core list
+
+      - name: Install libraries
+        run: |
+          mkdir -p "$HOME/Arduino/libraries"
+          cd "$HOME/Arduino/libraries"
+          git clone --quiet --depth 1 -b v1.3.3    https://github.com/ivanseidel/LinkedList.git
+          git clone --quiet --depth 1 -b v3.4.8    https://github.com/ESP32Async/AsyncTCP.git
+          git clone --quiet --depth 1 -b v3.8.1    https://github.com/ESP32Async/ESPAsyncWebServer.git
+          git clone --quiet --depth 1 -b 2.3.8     https://github.com/h2zero/NimBLE-Arduino.git
+          git clone --quiet --depth 1 -b v6.18.2   https://github.com/bblanchon/ArduinoJson.git
+          git clone --quiet --depth 1 -b 8.1.0     https://github.com/plerup/espsoftwareserial.git EspSoftwareSerial
+          git clone --quiet --depth 1 -b 1.6       https://github.com/marian-craciunescu/ESP32Ping.git
+          git clone --quiet --depth 1 -b v2.0.6    https://github.com/stevemarple/MicroNMEA.git
+          git clone --quiet --depth 1 -b 1.15.0    https://github.com/adafruit/Adafruit_BusIO.git
+          git clone --quiet --depth 1 -b 1.0.2     https://github.com/adafruit/Adafruit_MAX1704X.git
+          git clone --quiet --depth 1 -b 1.12.0    https://github.com/adafruit/Adafruit_NeoPixel.git
+          cp -r "$GITHUB_WORKSPACE/libraries/Adafruit_TCA8418" .
+          cp -r "$GITHUB_WORKSPACE/libraries/ESPAsyncWebServer" ./ESPAsyncWebServerBundled 2>/dev/null || true
+          ls -1
+
+      - name: Patch platform.txt for 3.3.4
+        run: |
+          for i in $(find "$HOME/.arduino15/packages/esp32/hardware/esp32/" -name "platform.txt"); do
+            sed -i 's/compiler.c.elf.extra_flags=/compiler.c.elf.extra_flags=-Wl,-zmuldefs /' "$i"
+          done
+          for f in $(find "$HOME/.arduino15/packages/esp32/tools/esp32-arduino-libs/" -name "cpp_flags"); do
+            sed -i 's/-fexceptions/-fno-exceptions/g' "$f"
+          done
+
+      - name: Compile
+        run: |
+          export PATH="$PWD/bin:$PATH"
+          arduino-cli compile \
+            --fqbn "esp32:esp32:d32:PartitionScheme=min_spiffs" \
+            --warnings none \
+            --build-property "compiler.cpp.extra_flags=-DMARAUDER_ESP32_SH1106" \
+            --output-dir "$PWD/out" \
+            esp32_marauder
+          ls -lh out
+
+      - name: Merge to a single flashable image
+        run: |
+          pip install --quiet esptool
+          CORE="$HOME/.arduino15/packages/esp32/hardware/esp32/3.3.4"
+          BOOT_APP0=$(find "$HOME/.arduino15/packages/esp32" -name "boot_app0.bin" | head -1)
+          esptool.py --chip esp32 merge_bin \
+            -o out/ESP32Marauder_SH1106_merged.bin \
+            --flash_mode dio --flash_freq 40m --flash_size 4MB \
+            0x1000 out/esp32_marauder.ino.bootloader.bin \
+            0x8000 out/esp32_marauder.ino.partitions.bin \
+            0xe000 "$BOOT_APP0" \
+            0x10000 out/esp32_marauder.ino.bin
+          ls -lh out
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ESP32Marauder-SH1106-bin
+          path: |
+            out/ESP32Marauder_SH1106_merged.bin
+            out/esp32_marauder.ino.bin
+          retention-days: 7
