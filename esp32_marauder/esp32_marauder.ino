@@ -327,6 +327,20 @@ uint32_t currentTime  = 0;
   SDInterface sd_obj = SDInterface(&sharedSPI, SD_CS);
 #endif
 
+#ifdef MARAUDER_ESP32_SH1106
+// Boot tracer: paints a marker on the OLED and flushes it immediately, so the
+// last marker visible on the glass tells us how far setup() got.
+static void bootTrace(const char *msg) {
+  display_obj.tft.fillScreen(TFT_BLACK);
+  display_obj.tft.setTextColor(TFT_WHITE, TFT_BLACK);
+  display_obj.tft.setTextSize(1);
+  display_obj.tft.setCursor(0, 0);
+  display_obj.tft.println(msg);
+  display_obj.tft.display(true);
+  Serial.println(msg);
+}
+#endif
+
 void setup()
 {
   randomSeed(esp_random());
@@ -338,9 +352,8 @@ void setup()
   Serial.begin(115200);
 
   #ifdef MARAUDER_ESP32_SH1106
-    // Bring the OLED up before anything else so the panel is ready for the
-    // boot splash even if a later init step is slow.
     display_obj.init();
+    bootTrace("BOOT 1 display");
   #endif
 
   #ifdef HAS_ACT_LED
@@ -408,6 +421,9 @@ void setup()
   #ifdef HAS_SCREEN
     display_obj.RunSetup();
     display_obj.tft.setTextColor(TFT_WHITE, TFT_BLACK);
+    #ifdef MARAUDER_ESP32_SH1106
+      bootTrace("BOOT 2 setup");
+    #endif
   #endif
 
   // Init PWM brightness AFTER display init (so ledcAttach overrides TFT_eSPI's pinMode)
@@ -418,6 +434,9 @@ void setup()
 
   #ifdef HAS_SCREEN
     display_obj.drawBootSplash();
+    #ifdef MARAUDER_ESP32_SH1106
+      bootTrace("BOOT 3 splash");
+    #endif
   #endif
 
 
@@ -443,12 +462,16 @@ void setup()
   #endif
 
   #ifdef MARAUDER_ESP32_SH1106
-    // A floating or unwired centre button must not be able to blank the only
-    // display this board has.
+    // Never start headless on this build: a floating or unwired button must not
+    // be able to blank the only display the board has.
     display_obj.headless_mode = false;
   #endif
 
   settings_obj.begin();
+
+  #ifdef MARAUDER_ESP32_SH1106
+    bootTrace("BOOT 4 settings");
+  #endif
 
   const char* type = settings_obj.getSettingType("wu");
 
@@ -527,6 +550,11 @@ void setup()
 void loop()
 {
   currentTime = millis();
+
+  #ifdef MARAUDER_ESP32_SH1106
+    static bool loop_traced = false;
+    if (!loop_traced) { loop_traced = true; Serial.println("LOOP OK"); }
+  #endif
   bool mini = false;
 
   #ifdef SCREEN_BUFFER
