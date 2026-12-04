@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- CP210x, CH340/CH341, FTDI, CDC-ACM: the bridges used on ESP32 dev boards -->
+    <usb-device vendor-id="4292" />
+    <usb-device vendor-id="6790" />
+    <usb-device vendor-id="1027" />
+    <usb-device vendor-id="1234" />
+    <usb-device vendor-id="1a86" />
+    <usb-device vendor-id="0403" />
+</resources>
