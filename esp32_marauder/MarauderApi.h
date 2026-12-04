@@ -82,3 +82,9 @@ class MarauderApi {
 
 extern MarauderApi marauder_api;
 extern CommandRouter command_router;
+
+// Set by the sketch: current operating mode label, whether the OLED came up,
+// and a hook into the existing serial CLI so both transports share one parser.
+extern char marauder_mode_label[24];
+extern bool marauder_display_ok;
+extern void (*marauder_cli_hook)(const String &);
