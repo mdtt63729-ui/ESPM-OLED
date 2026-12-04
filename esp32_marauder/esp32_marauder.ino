@@ -27,6 +27,7 @@ https://www.online-utility.org/image/convert/to/XBM
   #include "SDInterface.h"
 #endif
 #include "Buffer.h"
+#include "MarauderApi.h"
 
 #ifdef HAS_FLIPPER_LED
   #include "flipperLED.h"
@@ -473,6 +474,18 @@ void setup()
     bootTrace("BOOT 4 settings");
   #endif
 
+  #ifdef HAS_MARAUDER_API
+    // Marauder Connect: one command router, two transports.
+    marauder_display_ok = true;
+    #ifdef HAS_SCREEN
+      marauder_display_ok = display_obj.tft.isPresent();
+    #endif
+    marauder_cli_hook = [](const String &line) { cli_obj.runCommand(line); };
+    #if MARAUDER_API_AUTOSTART
+      marauder_api.begin();
+    #endif
+  #endif
+
   const char* type = settings_obj.getSettingType("wu");
 
   if (type == nullptr || type[0] == '\0') {
@@ -554,6 +567,23 @@ void loop()
   #ifdef MARAUDER_ESP32_SH1106
     static bool loop_traced = false;
     if (!loop_traced) { loop_traced = true; Serial.println("LOOP OK"); }
+  #endif
+
+  #ifdef HAS_MARAUDER_API
+    // Keep the API's view of the device mode in sync, once a second, without
+    // blocking the main loop.
+    static uint32_t last_mode_sync = 0;
+    if (currentTime - last_mode_sync >= 1000) {
+      last_mode_sync = currentTime;
+      if (wifi_scan_obj.currentScanMode == WIFI_SCAN_OFF) {
+        snprintf(marauder_mode_label, sizeof(marauder_mode_label), "idle");
+        marauder_api.resumeAfterRadio();
+      } else {
+        snprintf(marauder_mode_label, sizeof(marauder_mode_label), "scan:%d",
+                 (int)wifi_scan_obj.currentScanMode);
+        marauder_api.pauseForRadio();
+      }
+    }
   #endif
   bool mini = false;
 

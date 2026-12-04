@@ -40,6 +40,7 @@ jobs:
           git clone --quiet --depth 1 -b 1.15.0    https://github.com/adafruit/Adafruit_BusIO.git
           git clone --quiet --depth 1 -b 1.0.2     https://github.com/adafruit/Adafruit_MAX1704X.git
           git clone --quiet --depth 1 -b 1.12.0    https://github.com/adafruit/Adafruit_NeoPixel.git
+          git clone --quiet --depth 1 -b 2.36.5    https://github.com/olikraus/U8g2.git
           cp -r "$GITHUB_WORKSPACE/libraries/Adafruit_TCA8418" .
           cp -r "$GITHUB_WORKSPACE/libraries/ESPAsyncWebServer" ./ESPAsyncWebServerBundled 2>/dev/null || true
           ls -1
@@ -57,7 +58,7 @@ jobs:
         run: |
           export PATH="$PWD/bin:$PATH"
           arduino-cli compile \
-            --fqbn "esp32:esp32:d32:PartitionScheme=min_spiffs" \
+            --fqbn "esp32:esp32:d32:PartitionScheme=huge_app" \
             --warnings none \
             --build-property "compiler.cpp.extra_flags=-DMARAUDER_ESP32_SH1106" \
             --output-dir "$PWD/out" \

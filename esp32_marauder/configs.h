@@ -760,6 +760,8 @@
     #define HAS_NIMBLE_2
     #define HAS_IDF_3
     #define HAS_DIRECT_UPLOAD
+    #define HAS_MARAUDER_API
+    #define MARAUDER_API_AUTOSTART 1
     // SD support is compiled in so the shared sd_obj links; with no card
     // inserted initSD() returns false and the SD menus report no card.
     #define HAS_SD
