@@ -58,7 +58,7 @@ jobs:
         run: |
           export PATH="$PWD/bin:$PATH"
           arduino-cli compile \
-            --fqbn "esp32:esp32:d32:PartitionScheme=huge_app" \
+            --fqbn "esp32:esp32:d32:PartitionScheme=no_ota" \
             --warnings none \
             --build-property "compiler.cpp.extra_flags=-DMARAUDER_ESP32_SH1106" \
             --output-dir "$PWD/out" \
