@@ -152,4 +152,18 @@ class UsbSerialManager(private val context: Context) {
     }
 
     fun isConnected(): Boolean = port != null
+
+    /** Stop the reader so the flasher can own the port exclusively. */
+    fun pauseReading() {
+        reading = false
+        reader?.interrupt()
+        reader = null
+    }
+
+    /** Start the reader again after flashing. */
+    fun resumeReading() {
+        if (port != null && reader == null) startReader()
+    }
+
+    fun rawPort(): UsbSerialPort? = port
 }
