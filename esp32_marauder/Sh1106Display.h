@@ -1,19 +1,19 @@
 #pragma once
 
-// SH1106 128x64 I2C OLED driver for ESP32Marauder, U8g2 backend.
+// SH1106 128x64 I2C OLED driver for ESP32Marauder.
+// Presents the subset of the TFT_eSPI API that the firmware uses, so the
+// existing 128x64 (HAS_MINI_SCREEN) UI code runs unchanged.
 //
-// The panel is driven with the configuration named in the project spec:
-//   U8G2_SH1106_128X64_NONAME_F_HW_I2C
-// which is u8g2_Setup_sh1106_i2c_128x64_noname_f() with U8G2_R0 and the
-// Arduino hardware I2C callbacks.
-//
-// The class exposes the subset of the TFT_eSPI API the firmware calls, so the
-// existing 128x64 (HAS_MINI_SCREEN) UI runs unchanged.
+// Differences from the SSD1306-style PoomDisplay driver:
+//   * SH1106 command set (Adafruit-compatible init, DC-DC on, 0xD9/0xDB values)
+//   * 132-column RAM, visible window offset by kColumnOffset (default 2)
+//   * per-page dirty tracking: only changed pages are pushed over I2C
+//   * I2C address auto-detect (0x3C, then 0x3D) and 400 kHz -> 100 kHz fallback
+//   * runtime contrast, invert and 180-degree flip
 
 #include <Arduino.h>
 #include <Print.h>
 #include <Wire.h>
-#include <U8g2lib.h>
 
 #define TFT_BLACK       0x0000
 #define TFT_NAVY        0x000F
@@ -57,15 +57,17 @@ class Sh1106Display : public Print {
   // Brings up I2C and the panel. Returns false if no panel answered.
   bool init();
 
-  // Sends the U8g2 buffer to the panel.
+  // Pushes the framebuffer. Without force only pages marked dirty are sent.
   void display(bool force = false);
 
+  // SH1106 specific controls
   void setContrast(uint8_t value);
   void setInverted(bool inverted);
   void setFlip(bool flipped);
   bool isPresent() const { return present_; }
   uint8_t address() const { return address_; }
 
+  // TFT_eSPI compatible drawing API
   void fillScreen(uint16_t color);
   void drawPixel(int32_t x, int32_t y, uint16_t color);
   void drawFastHLine(int32_t x, int32_t y, int32_t w, uint16_t color);
@@ -109,23 +111,32 @@ class Sh1106Display : public Print {
  private:
   static constexpr int16_t kWidth = 128;
   static constexpr int16_t kHeight = 64;
+  static constexpr uint8_t kPages = 8;
+  // SH1106 RAM is 132 columns wide; the visible 128 are shifted by 2.
+  static constexpr uint8_t kColumnOffset = 2;
 
-  U8G2_SH1106_128X64_NONAME_F_HW_I2C u8g2_;
+  uint8_t framebuffer_[kPages * kWidth];
+  uint8_t page_dirty_ = 0xFF;
   int16_t cursor_x_ = 0;
   int16_t cursor_y_ = 0;
+  uint16_t text_fg_ = TFT_WHITE;
+  uint16_t text_bg_ = TFT_BLACK;
   uint8_t text_size_ = 1;
   uint8_t rotation_ = 0;
   bool wrap_x_ = true;
   bool wrap_y_ = false;
+  bool dirty_ = false;
   bool present_ = false;
   bool inverted_ = false;
   bool flipped_ = false;
   uint8_t address_ = 0x3C;
-  bool dirty_ = true;
+  uint32_t last_flush_ms_ = 0;
 
+  bool sendCommand(uint8_t value);
+  bool sendCommands(const uint8_t *values, size_t count);
   bool probe(uint8_t address);
-  void applyFont();
   void applyOrientation();
+  void drawChar(int16_t x, int16_t y, uint8_t c, uint16_t fg, uint16_t bg, uint8_t size);
   static bool white(uint16_t color) { return color != TFT_BLACK; }
 };
 

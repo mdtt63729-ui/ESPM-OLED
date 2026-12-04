@@ -9,7 +9,7 @@ transports: the existing serial CLI and a versioned HTTP API.
 |---|---|
 | `MarauderApi.h` / `.cpp` | HTTP server, auth, Wi-Fi modes, telemetry, capability registry |
 | `CommandRouter` (same files) | Parses one JSON request and returns one JSON response |
-| `Sh1106Display.*` | Rewritten on U8g2 (`U8G2_SH1106_128X64_NONAME_F_HW_I2C`) |
+| `Sh1106Display.*` | Custom SH1106 driver (per-page flush, proven on this board) |
 
 The serial CLI is untouched. `protocolinfo --machine` and the `@MARAUDER:`
 framing still work exactly as before.
@@ -127,7 +127,6 @@ while they run.
 ## Build
 
 - ESP32 Arduino core 3.3.4, FQBN `esp32:esp32:d32:PartitionScheme=no_ota`
-- U8g2 from the Arduino library index
 - App 1,709,955 bytes (81% of the 2,097,152 byte slot), static RAM 81,048 bytes
 
 The `no_ota` partition scheme is used because the d32 board has no `huge_app`
