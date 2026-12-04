@@ -15,7 +15,11 @@ data class LogEntry(
     val rssi: Int?,
     val channel: Int?,
     val timeMs: Long
-)
+) {
+    // Aliases used by the redesigned UI.
+    val category: String get() = kind.name
+    val message: String get() = text
+}
 
 object MarauderParser {
 
