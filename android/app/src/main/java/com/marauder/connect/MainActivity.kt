@@ -13,35 +13,74 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Analytics
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.DeveloperBoard
+import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.FlashOn
+import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.LinkOff
+import androidx.compose.material.icons.rounded.Memory
+import androidx.compose.material.icons.rounded.Send
+import androidx.compose.material.icons.rounded.SystemUpdateAlt
+import androidx.compose.material.icons.rounded.Terminal
+import androidx.compose.material.icons.rounded.Usb
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.Badge
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -49,13 +88,18 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
+import com.marauder.connect.ui.MarauderMenuTab
+import com.marauder.connect.ui.theme.MarauderTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
@@ -94,6 +138,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         serial = UsbSerialManager(this)
         serial.onLine = { line ->
             runOnUiThread {
@@ -246,19 +291,6 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private val MarauderColors = darkColorScheme(
-    primary = Color(0xFF7FD1AE),
-    onPrimary = Color(0xFF00382A),
-    secondary = Color(0xFF8FD3FF),
-    background = Color(0xFF0E1113),
-    surface = Color(0xFF161B1E),
-    onSurface = Color(0xFFE2E6E8)
-)
-
-@Composable
-fun MarauderTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = MarauderColors, content = content)
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -280,27 +312,59 @@ fun MarauderApp(
     onFlash: (Int) -> Unit
 ) {
     var tab by remember { mutableStateOf(0) }
-    val titles = listOf("Console", "Flash", "Results", "Device")
+    val navItems = listOf(
+        "Marauder" to Icons.Rounded.DeveloperBoard,
+        "Console" to Icons.Rounded.Terminal,
+        "Flash" to Icons.Rounded.SystemUpdateAlt,
+        "Results" to Icons.Rounded.Analytics,
+        "Device" to Icons.Rounded.Usb
+    )
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = { Text("Marauder Connect", fontWeight = FontWeight.SemiBold) },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
+            CenterAlignedTopAppBar(
+                title = {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Rounded.DeveloperBoard,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(22.dp)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            "Marauder Connect",
+                            style = MaterialTheme.typography.titleLarge,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                },
+                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                     titleContentColor = MaterialTheme.colorScheme.onSurface
                 )
             )
         },
         bottomBar = {
-            NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-                titles.forEachIndexed { index, title ->
+            NavigationBar(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                tonalElevation = 3.dp
+            ) {
+                navItems.forEachIndexed { index, (title, icon) ->
                     NavigationBarItem(
                         selected = tab == index,
                         onClick = { tab = index },
-                        icon = { Text(title.take(1)) },
-                        label = { Text(title, fontSize = 11.sp) }
+                        icon = { Icon(icon, contentDescription = title) },
+                        label = {
+                            Text(
+                                title,
+                                style = MaterialTheme.typography.labelSmall,
+                                maxLines = 1
+                            )
+                        },
+                        alwaysShowLabel = true
                     )
                 }
             }
@@ -310,42 +374,108 @@ fun MarauderApp(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(horizontal = 12.dp, vertical = 8.dp)
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             StatusCard(connected, status, onConnect, onDisconnect)
-            Spacer(Modifier.height(8.dp))
-            when (tab) {
-                0 -> ConsoleTab(console, connected, onSend, onClearConsole)
-                1 -> FlashTab(imageName, flashing, flashProgress, flashLog, onPickFile, onFlash)
-                2 -> ResultsTab(events, onClearEvents)
-                else -> DeviceTab(connected, status, console.size, events.size)
+            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                when (tab) {
+                    0 -> MarauderMenuTab(connected, onSend)
+                    1 -> ConsoleTab(console, connected, onSend, onClearConsole)
+                    2 -> FlashTab(imageName, flashing, flashProgress, flashLog, onPickFile, onFlash)
+                    3 -> ResultsTab(events, onClearEvents)
+                    else -> DeviceTab(connected, status, console.size, events.size)
+                }
             }
         }
     }
 }
 
 @Composable
-private fun StatusCard(connected: Boolean, status: String, onConnect: () -> Unit, onDisconnect: () -> Unit) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = RoundedCornerShape(14.dp),
+private fun StatusCard(
+    connected: Boolean,
+    status: String,
+    onConnect: () -> Unit,
+    onDisconnect: () -> Unit
+) {
+    val containerColor by animateColorAsState(
+        targetValue = if (connected) {
+            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerHigh
+        },
+        label = "statusContainer"
+    )
+    val dotColor by animateColorAsState(
+        targetValue = if (connected) {
+            MaterialTheme.colorScheme.primary
+        } else {
+            MaterialTheme.colorScheme.error
+        },
+        label = "statusDot"
+    )
+
+    ElevatedCard(
+        colors = CardDefaults.elevatedCardColors(containerColor = containerColor),
+        shape = MaterialTheme.shapes.large,
+        elevation = CardDefaults.elevatedCardElevation(defaultElevation = 2.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(Modifier.padding(12.dp)) {
-            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                Text(
-                    text = if (connected) "OTG connected" else "OTG not connected",
-                    color = if (connected) MarauderColors.primary else Color(0xFFFF8A80),
-                    fontWeight = FontWeight.Medium,
-                    fontSize = 14.sp
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.weight(1f)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(10.dp)
+                        .clip(CircleShape)
+                        .background(dotColor)
                 )
-                Spacer(Modifier.width(10.dp))
-                Text(status, color = Color(0xFF9AA5AA), fontSize = 12.sp)
+                Spacer(Modifier.width(12.dp))
+                Column {
+                    Text(
+                        text = if (connected) "OTG Connected" else "OTG Disconnected",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = if (connected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = status,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
-            Spacer(Modifier.height(8.dp))
-            Row {
-                Button(onClick = { if (connected) onDisconnect() else onConnect() }) {
-                    Text(if (connected) "Disconnect" else "Connect")
+            Spacer(Modifier.width(12.dp))
+            if (connected) {
+                FilledTonalButton(
+                    onClick = onDisconnect,
+                    shape = MaterialTheme.shapes.medium,
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = MaterialTheme.colorScheme.errorContainer,
+                        contentColor = MaterialTheme.colorScheme.onErrorContainer
+                    )
+                ) {
+                    Icon(Icons.Rounded.LinkOff, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Disconnect")
+                }
+            } else {
+                Button(
+                    onClick = onConnect,
+                    shape = MaterialTheme.shapes.medium
+                ) {
+                    Icon(Icons.Rounded.Link, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Connect")
                 }
             }
         }
@@ -353,72 +483,139 @@ private fun StatusCard(connected: Boolean, status: String, onConnect: () -> Unit
 }
 
 @Composable
-private fun ConsoleTab(console: List<String>, connected: Boolean, onSend: (String) -> Unit, onClear: () -> Unit) {
+private fun ConsoleTab(
+    console: List<String>,
+    connected: Boolean,
+    onSend: (String) -> Unit,
+    onClear: () -> Unit
+) {
     var input by remember { mutableStateOf("") }
     val state = rememberLazyListState()
+    val quickCommands = listOf("scanap", "scansta", "stopscan", "list -a", "help", "reboot")
 
     LaunchedEffect(console.size) {
-        if (console.isNotEmpty()) state.animateScrollToItem(console.size - 1)
+        if (console.isNotEmpty()) state.animateScrollToItem(console.lastIndex)
     }
 
-    Column(Modifier.fillMaxSize()) {
-        QuickCommands(connected, onSend)
-        Spacer(Modifier.height(6.dp))
-        Card(
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF0A0D0E)),
-            shape = RoundedCornerShape(12.dp),
-            modifier = Modifier.fillMaxWidth().height(300.dp)
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(horizontal = 2.dp)
         ) {
-            LazyColumn(state = state, modifier = Modifier.fillMaxSize().padding(8.dp)) {
-                items(console) { line ->
-                    Text(line, color = Color(0xFFB7E4C7), fontFamily = FontFamily.Monospace, fontSize = 11.sp)
+            items(quickCommands) { cmd ->
+                AssistChip(
+                    onClick = { if (connected) onSend(cmd) },
+                    enabled = connected,
+                    label = { Text(cmd, style = MaterialTheme.typography.labelLarge) },
+                    shape = MaterialTheme.shapes.small,
+                    colors = AssistChipDefaults.assistChipColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                    )
+                )
+            }
+        }
+
+        Surface(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+            shape = MaterialTheme.shapes.large,
+            color = MaterialTheme.colorScheme.surfaceContainerLowest,
+            tonalElevation = 1.dp
+        ) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        "SERIAL MONITOR",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        letterSpacing = 1.sp
+                    )
+                    FilledTonalIconButton(
+                        onClick = onClear,
+                        modifier = Modifier.size(32.dp)
+                    ) {
+                        Icon(
+                            Icons.Rounded.DeleteSweep,
+                            contentDescription = "Clear console",
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                if (console.isEmpty()) {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            "Waiting for serial output...",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                } else {
+                    LazyColumn(
+                        state = state,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        items(console) { line ->
+                            Text(
+                                text = line,
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 12.sp,
+                                lineHeight = 16.sp,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
                 }
             }
         }
-        Spacer(Modifier.height(6.dp))
-        Row {
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             OutlinedTextField(
                 value = input,
                 onValueChange = { input = it },
-                label = { Text("Command") },
+                placeholder = { Text("Enter Marauder command...") },
                 singleLine = true,
-                modifier = Modifier.fillMaxWidth()
+                shape = MaterialTheme.shapes.extraLarge,
+                modifier = Modifier.weight(1f)
             )
-        }
-        Spacer(Modifier.height(6.dp))
-        Row {
-            Button(
-                onClick = { onSend(input); input = "" },
+            FilledIconButton(
+                onClick = {
+                    val cmd = input.trim()
+                    if (cmd.isNotEmpty()) {
+                        onSend(cmd)
+                        input = ""
+                    }
+                },
                 enabled = connected && input.isNotBlank(),
-                modifier = Modifier.fillMaxWidth()
-            ) { Text("Send") }
-            Spacer(Modifier.width(6.dp))
-            OutlinedButton(onClick = onClear) { Text("Clear") }
-        }
-    }
-}
-
-@Composable
-private fun QuickCommands(connected: Boolean, onSend: (String) -> Unit) {
-    val commands = listOf(
-        "help" to "Help", "scanall" to "Scan AP", "list -a" to "List AP", "stopscan" to "Stop",
-        "sniffprobe" to "Probe", "sniffbeacon" to "Beacon", "blespam" to "BLE spam", "recon" to "Recon"
-    )
-    Column {
-        commands.chunked(4).forEach { row ->
-            Row(Modifier.fillMaxWidth()) {
-                row.forEach { (command, label) ->
-                    OutlinedButton(
-                        onClick = { onSend(command) },
-                        enabled = connected,
-                        modifier = Modifier.weight(1f).padding(1.dp)
-                    ) { Text(label, fontSize = 10.sp) }
-                }
+                modifier = Modifier.size(52.dp)
+            ) {
+                Icon(Icons.Rounded.Send, contentDescription = "Send")
             }
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun FlashTab(
     imageName: String?,
@@ -428,122 +625,129 @@ private fun FlashTab(
     onPickFile: (Uri) -> Unit,
     onFlash: (Int) -> Unit
 ) {
+    val offsets = listOf("0x0" to 0x0, "0x1000" to 0x1000, "0x10000" to 0x10000)
+    var selectedIdx by remember { mutableStateOf(2) }
+
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) onPickFile(uri)
     }
-    var offsetText by remember { mutableStateOf("0x0") }
-    val state = rememberLazyListState()
 
-    LaunchedEffect(flashLog.size) {
-        if (flashLog.isNotEmpty()) state.animateScrollToItem(flashLog.size - 1)
-    }
-
-    Column(Modifier.fillMaxSize()) {
-        Card(
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            shape = RoundedCornerShape(14.dp),
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        OutlinedCard(
+            shape = MaterialTheme.shapes.large,
+            colors = CardDefaults.outlinedCardColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+            ),
             modifier = Modifier.fillMaxWidth()
         ) {
-            Column(Modifier.padding(12.dp)) {
-                Text(
-                    text = imageName ?: "No firmware selected",
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontSize = 13.sp
-                )
-                Spacer(Modifier.height(8.dp))
-                Row {
-                    OutlinedButton(onClick = { picker.launch(arrayOf("*/*")) }) { Text("Choose .bin") }
-                    Spacer(Modifier.width(8.dp))
-                    OutlinedTextField(
-                        value = offsetText,
-                        onValueChange = { offsetText = it },
-                        label = { Text("Offset") },
-                        singleLine = true,
-                        modifier = Modifier.width(120.dp)
-                    )
-                }
-                Spacer(Modifier.height(8.dp))
-                Button(
-                    onClick = {
-                        val offset = offsetText.trim().removePrefix("0x").removePrefix("0X").toIntOrNull(16) ?: 0
-                        onFlash(offset)
-                    },
-                    enabled = !flashing && imageName != null,
-                    modifier = Modifier.fillMaxWidth()
-                ) { Text(if (flashing) "Flashing..." else "Flash firmware") }
-                if (flashing) {
-                    Spacer(Modifier.height(8.dp))
-                    LinearProgressIndicator(progress = progress, modifier = Modifier.fillMaxWidth())
-                    Spacer(Modifier.height(4.dp))
-                    Text("${(progress * 100).toInt()}%", fontSize = 12.sp, color = MarauderColors.primary)
-                }
-            }
-        }
-        Spacer(Modifier.height(8.dp))
-        Card(
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF0A0D0E)),
-            shape = RoundedCornerShape(12.dp),
-            modifier = Modifier.fillMaxWidth().height(300.dp)
-        ) {
-            LazyColumn(state = state, modifier = Modifier.fillMaxSize().padding(8.dp)) {
-                items(flashLog) { line ->
-                    Text(line, color = Color(0xFFFFD8A8), fontFamily = FontFamily.Monospace, fontSize = 11.sp)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ResultsTab(events: List<LogEntry>, onClear: () -> Unit) {
-    val state = rememberLazyListState()
-    LaunchedEffect(events.size) {
-        if (events.isNotEmpty()) state.animateScrollToItem(events.size - 1)
-    }
-
-    Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(
-                "Networks ${events.count { it.kind == EntryKind.NETWORK }}  " +
-                    "Devices ${events.count { it.kind == EntryKind.DEVICE }}  " +
-                    "Attacks ${events.count { it.kind == EntryKind.ATTACK }}",
-                fontSize = 12.sp,
-                color = Color(0xFF9AA5AA)
-            )
-            OutlinedButton(onClick = onClear) { Text("Clear", fontSize = 11.sp) }
-        }
-        Spacer(Modifier.height(6.dp))
-        Card(
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF0A0D0E)),
-            shape = RoundedCornerShape(12.dp),
-            modifier = Modifier.fillMaxWidth().height(440.dp)
-        ) {
-            LazyColumn(state = state, modifier = Modifier.fillMaxSize().padding(8.dp)) {
-                items(events) { entry ->
-                    Row {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = when (entry.kind) {
-                                EntryKind.NETWORK -> "NET "
-                                EntryKind.DEVICE -> "DEV "
-                                EntryKind.ATTACK -> "ATK "
-                                EntryKind.ERROR -> "ERR "
-                                EntryKind.CONSOLE -> "LOG "
-                            },
-                            color = when (entry.kind) {
-                                EntryKind.NETWORK -> Color(0xFF8FD3FF)
-                                EntryKind.DEVICE -> Color(0xFFC6A6FF)
-                                EntryKind.ATTACK -> Color(0xFFFF8A80)
-                                EntryKind.ERROR -> Color(0xFFFFB86B)
-                                EntryKind.CONSOLE -> Color(0xFF6E7A80)
-                            },
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = 11.sp
+                            "Firmware Binary",
+                            style = MaterialTheme.typography.titleMedium
                         )
                         Text(
-                            text = entry.text,
-                            color = Color(0xFFB7E4C7),
+                            text = imageName ?: "No .bin file selected",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = if (imageName != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    FilledTonalButton(
+                        onClick = { picker.launch(arrayOf("application/octet-stream", "*/*")) },
+                        enabled = !flashing,
+                        shape = MaterialTheme.shapes.medium
+                    ) {
+                        Icon(Icons.Rounded.FolderOpen, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Browse")
+                    }
+                }
+
+                Text(
+                    "Flash Offset",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+
+                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                    offsets.forEachIndexed { index, (label, _) ->
+                        SegmentedButton(
+                            selected = selectedIdx == index,
+                            onClick = { selectedIdx = index },
+                            enabled = !flashing,
+                            shape = SegmentedButtonDefaults.itemShape(index = index, count = offsets.size)
+                        ) {
+                            Text(label, fontFamily = FontFamily.Monospace)
+                        }
+                    }
+                }
+
+                Button(
+                    onClick = { onFlash(offsets[selectedIdx].second) },
+                    enabled = !flashing && imageName != null,
+                    shape = MaterialTheme.shapes.medium,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Rounded.FlashOn, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(if (flashing) "Flashing ${(progress * 100).toInt()}%..." else "Flash Firmware")
+                }
+
+                if (flashing || progress > 0f) {
+                    LinearProgressIndicator(
+                        progress = { progress },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(8.dp),
+                        strokeCap = StrokeCap.Round
+                    )
+                }
+            }
+        }
+
+        Surface(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+            shape = MaterialTheme.shapes.large,
+            color = MaterialTheme.colorScheme.surfaceContainerLowest,
+            tonalElevation = 1.dp
+        ) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                Text(
+                    "FLASH LOG",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    letterSpacing = 1.sp,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                )
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    items(flashLog) { line ->
+                        Text(
+                            text = line,
                             fontFamily = FontFamily.Monospace,
-                            fontSize = 11.sp
+                            fontSize = 12.sp,
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                 }
@@ -553,29 +757,158 @@ private fun ResultsTab(events: List<LogEntry>, onClear: () -> Unit) {
 }
 
 @Composable
-private fun DeviceTab(connected: Boolean, status: String, consoleCount: Int, eventCount: Int) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = RoundedCornerShape(14.dp),
-        modifier = Modifier.fillMaxWidth()
+private fun ResultsTab(events: List<LogEntry>, onClear: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Column(Modifier.padding(14.dp)) {
-            Text("Connection", fontWeight = FontWeight.SemiBold, color = MarauderColors.primary)
-            Spacer(Modifier.height(6.dp))
-            Text("State: ${if (connected) "connected" else "disconnected"}", fontSize = 13.sp, color = Color(0xFFE2E6E8))
-            Text("Baud: 115200 8N1", fontSize = 13.sp, color = Color(0xFFE2E6E8))
-            Text("Status: $status", fontSize = 13.sp, color = Color(0xFF9AA5AA))
-            Spacer(Modifier.height(10.dp))
-            Text("Session", fontWeight = FontWeight.SemiBold, color = MarauderColors.primary)
-            Spacer(Modifier.height(6.dp))
-            Text("Console lines: $consoleCount", fontSize = 13.sp, color = Color(0xFFE2E6E8))
-            Text("Parsed events: $eventCount", fontSize = 13.sp, color = Color(0xFFE2E6E8))
-            Spacer(Modifier.height(10.dp))
-            Text(
-                "Firmware info: type protocolinfo in the Console tab.",
-                fontSize = 12.sp,
-                color = Color(0xFF9AA5AA)
-            )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Parsed Events", style = MaterialTheme.typography.titleMedium)
+                Spacer(Modifier.width(8.dp))
+                Badge(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                ) {
+                    Text("${events.size}")
+                }
+            }
+            TextButton(onClick = onClear) {
+                Icon(Icons.Rounded.DeleteSweep, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(4.dp))
+                Text("Clear")
+            }
+        }
+
+        if (events.isEmpty()) {
+            Surface(
+                modifier = Modifier.fillMaxSize(),
+                shape = MaterialTheme.shapes.large,
+                color = MaterialTheme.colorScheme.surfaceContainerLow
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(
+                        "No parsed events yet",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                itemsIndexed(events) { _, entry ->
+                    Card(
+                        shape = MaterialTheme.shapes.medium,
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainer
+                        ),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Text(
+                                text = entry.category,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Text(
+                                text = entry.message,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DeviceTab(
+    connected: Boolean,
+    status: String,
+    consoleCount: Int,
+    eventCount: Int
+) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item {
+            ElevatedCard(
+                shape = MaterialTheme.shapes.large,
+                colors = CardDefaults.elevatedCardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                ),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column {
+                    ListItem(
+                        headlineContent = { Text("USB OTG Link") },
+                        supportingContent = { Text(if (connected) "Active (115200 8N1)" else "Disconnected") },
+                        leadingContent = {
+                            Icon(
+                                imageVector = if (connected) Icons.Rounded.CheckCircle else Icons.Rounded.ErrorOutline,
+                                contentDescription = null,
+                                tint = if (connected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+                            )
+                        },
+                        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                    ListItem(
+                        headlineContent = { Text("Current Status") },
+                        supportingContent = { Text(status) },
+                        leadingContent = {
+                            Icon(Icons.Rounded.Usb, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
+                        },
+                        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                    ListItem(
+                        headlineContent = { Text("Session Metrics") },
+                        supportingContent = { Text("$consoleCount console lines • $eventCount parsed events") },
+                        leadingContent = {
+                            Icon(Icons.Rounded.Memory, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary)
+                        },
+                        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+                    )
+                }
+            }
+        }
+
+        item {
+            Card(
+                shape = MaterialTheme.shapes.large,
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.4f)
+                ),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(
+                        "Tip",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "Type protocolinfo in the Console tab to inspect the connected Marauder firmware version and capabilities.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                }
+            }
         }
     }
 }
