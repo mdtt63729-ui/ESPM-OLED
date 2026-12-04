@@ -40,10 +40,16 @@ jobs:
           git clone --quiet --depth 1 -b 1.15.0    https://github.com/adafruit/Adafruit_BusIO.git
           git clone --quiet --depth 1 -b 1.0.2     https://github.com/adafruit/Adafruit_MAX1704X.git
           git clone --quiet --depth 1 -b 1.12.0    https://github.com/adafruit/Adafruit_NeoPixel.git
-          git clone --quiet --depth 1 -b 2.36.5    https://github.com/olikraus/U8g2.git
           cp -r "$GITHUB_WORKSPACE/libraries/Adafruit_TCA8418" .
           cp -r "$GITHUB_WORKSPACE/libraries/ESPAsyncWebServer" ./ESPAsyncWebServerBundled 2>/dev/null || true
           ls -1
+
+      - name: Install U8g2 from the library index
+        run: |
+          export PATH="$PWD/bin:$PATH"
+          arduino-cli lib update-index
+          arduino-cli lib install "U8g2"
+          arduino-cli lib list | grep -i u8g2
 
       - name: Patch platform.txt for 3.3.4
         run: |
