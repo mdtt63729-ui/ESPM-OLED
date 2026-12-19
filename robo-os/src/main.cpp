@@ -1,4 +1,5 @@
-#include "src/core/RoboOS.h"
+#include <Arduino.h>
+#include "core/RoboOS.h"
 
 RoboOS ROBO;
 
