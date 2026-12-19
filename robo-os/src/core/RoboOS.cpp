@@ -7,6 +7,7 @@
 #include "../apps/FlappyGame.h"
 #include "../apps/SpaceGame.h"
 #include <time.h>
+#include <math.h>
 
 RoboOS* RoboOS::instance = nullptr;
 
@@ -318,8 +319,8 @@ void RoboOS::drawAppIcon(int x, int y, uint8_t id, bool selected) {
       d.drawLine(cx + 7, cy + 4, cx - 6, cy - 6);
       break;
     case 1:  // wifi
-      d.drawArc(cx, cy + 8, 18, 18, 200, 340);
-      d.drawArc(cx, cy + 8, 12, 12, 200, 340);
+      d.drawCircle(cx, cy + 8, 16);
+      d.drawCircle(cx, cy + 8, 10);
       d.drawDisc(cx, cy + 6, 2);
       break;
     case 2:  // gamepad
@@ -343,7 +344,8 @@ void RoboOS::drawAppIcon(int x, int y, uint8_t id, bool selected) {
     default:  // face
       d.drawCircle(cx - 5, cy - 2, 4);
       d.drawCircle(cx + 5, cy - 2, 4);
-      d.drawArc(cx, cy + 6, 8, 5, 200, 340);
+      d.drawLine(cx - 6, cy + 6, cx, cy + 9);
+      d.drawLine(cx, cy + 9, cx + 6, cy + 6);
       break;
   }
 }
@@ -360,7 +362,9 @@ void RoboOS::renderBoot() {
 
   if (elapsed > ROBO_BOOT_LOGO_MS) {
     const uint32_t t = elapsed - ROBO_BOOT_LOGO_MS;
-    const int open = static_cast<int>(min<uint32_t>(t * 30 / ROBO_BOOT_OPEN_MS, 30));
+    uint32_t openCalc = t * 30 / ROBO_BOOT_OPEN_MS;
+    if (openCalc > 30) openCalc = 30;
+    const int open = static_cast<int>(openCalc);
     d.drawRBox(24, 50 - open / 2, 30, open, 4);
     d.drawRBox(74, 50 - open / 2, 30, open, 4);
   }

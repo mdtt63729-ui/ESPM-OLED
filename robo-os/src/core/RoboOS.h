@@ -6,7 +6,7 @@
 #include "../robot/RobotFace.h"
 #include "../services/SettingsService.h"
 #include "../services/WiFiService.h"
-#include "../services/BLEService.h"
+#include "../services/BleScanner.h"
 #include "../apps/Game.h"
 
 class RoboOS {
@@ -20,7 +20,7 @@ private:
   RobotFace face;
   SettingsService settings;
   WiFiService wifi;
-  BLEService ble;
+  BleScanner ble;
 
   Screen screen = Screen::BOOT;
   Screen previousScreen = Screen::ROBOT_FACE;

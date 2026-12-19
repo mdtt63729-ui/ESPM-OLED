@@ -10,7 +10,7 @@ struct BleEntry {
   int32_t rssi;
 };
 
-class BLEService {
+class BleScanner {
 public:
   void begin();
   void startScan();

@@ -195,11 +195,15 @@ void RobotFace::drawMouth(U8G2& d) {
   switch (current) {
     case Emotion::HAPPY:
     case Emotion::LAUGHING:
-      d.drawArc(64, 48, 18, 10, 200, 340);
+      d.drawLine(52, 50, 58, 55);
+      d.drawLine(58, 55, 70, 55);
+      d.drawLine(70, 55, 76, 50);
       break;
     case Emotion::SAD:
     case Emotion::CRYING:
-      d.drawArc(64, 62, 18, 10, 20, 160);
+      d.drawLine(52, 56, 58, 51);
+      d.drawLine(58, 51, 70, 51);
+      d.drawLine(70, 51, 76, 56);
       break;
     case Emotion::ANGRY:
       d.drawBox(52, 50, 24, 3);

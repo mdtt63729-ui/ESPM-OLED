@@ -1,9 +1,9 @@
-#include "BLEService.h"
+#include "BleScanner.h"
 
 namespace {
 class RoboAdvertisedCallbacks : public BLEAdvertisedDeviceCallbacks {
 public:
-  explicit RoboAdvertisedCallbacks(BLEService* owner) : owner_(owner) {}
+  explicit RoboAdvertisedCallbacks(BleScanner* owner) : owner_(owner) {}
   void onResult(BLEAdvertisedDevice device) override {
     String name = device.haveName() ? String(device.getName().c_str()) : String("(unknown)");
     String addr = String(device.getAddress().toString().c_str());
@@ -11,13 +11,13 @@ public:
   }
 
 private:
-  BLEService* owner_;
+  BleScanner* owner_;
 };
 
 RoboAdvertisedCallbacks* callbacks = nullptr;
 }
 
-void BLEService::begin() {
+void BleScanner::begin() {
   BLEDevice::init("ROBO-OS");
   scanner = BLEDevice::getScan();
   scanner->setActiveScan(true);
@@ -29,7 +29,7 @@ void BLEService::begin() {
   scanner->setAdvertisedDeviceCallbacks(callbacks, true);
 }
 
-void BLEService::ingest(const String& name, const String& address, int rssi) {
+void BleScanner::ingest(const String& name, const String& address, int rssi) {
   for (int i = 0; i < foundCount; ++i) {
     if (entries[i].address == address) {
       entries[i].rssi = rssi;
@@ -44,7 +44,7 @@ void BLEService::ingest(const String& name, const String& address, int rssi) {
   foundCount++;
 }
 
-void BLEService::startScan() {
+void BleScanner::startScan() {
   if (scanRunning) return;
   foundCount = 0;
   scanRunning = true;
@@ -52,19 +52,19 @@ void BLEService::startScan() {
   scanner->start(0, nullptr, false);
 }
 
-void BLEService::stopScan() {
+void BleScanner::stopScan() {
   if (!scanRunning) return;
   scanner->stop();
   scanRunning = false;
 }
 
-void BLEService::update() {
+void BleScanner::update() {
   if (scanRunning && millis() - scanStartedAt > 10000UL) {
     stopScan();
   }
 }
 
-const BleEntry* BLEService::at(int i) const {
+const BleEntry* BleScanner::at(int i) const {
   if (i < 0 || i >= foundCount) return nullptr;
   return &entries[i];
 }

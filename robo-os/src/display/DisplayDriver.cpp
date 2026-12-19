@@ -1,4 +1,5 @@
 #include "DisplayDriver.h"
+#include <Wire.h>
 #include "../../Pins.h"
 #include "../../Config.h"
 #include <time.h>
