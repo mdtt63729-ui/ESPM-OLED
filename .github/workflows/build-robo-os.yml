@@ -1,0 +1,53 @@
+name: Build ROBO OS
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'robo-os/**'
+      - '.github/workflows/build-robo-os.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install PlatformIO
+        run: pip install platformio
+
+      - name: Build firmware
+        working-directory: robo-os
+        run: pio run
+
+      - name: Show build output
+        run: ls -l robo-os/.pio/build/esp32dev/
+
+      - name: Merge to a single image
+        run: |
+          pip install esptool
+          cd robo-os
+          esptool.py --chip esp32 merge_bin \
+            -o .pio/build/esp32dev/ROBO_OS_merged.bin \
+            --flash_mode dio --flash_freq 40m --flash_size 4MB \
+            0x1000 .pio/build/esp32dev/bootloader.bin \
+            0x8000 .pio/build/esp32dev/partitions.bin \
+            0xe000 "$HOME/.platformio/packages/framework-arduinoespressif32/tools/partitions/boot_app0.bin" \
+            0x10000 .pio/build/esp32dev/firmware.bin
+          ls -l .pio/build/esp32dev/*.bin
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ROBO_OS-bin
+          path: |
+            robo-os/.pio/build/esp32dev/firmware.bin
+            robo-os/.pio/build/esp32dev/ROBO_OS_merged.bin
+          retention-days: 7

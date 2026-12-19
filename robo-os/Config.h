@@ -1,0 +1,25 @@
+#pragma once
+
+#define ROBO_OS_VERSION "1.0.0"
+
+#define ROBO_OLED_WIDTH 128
+#define ROBO_OLED_HEIGHT 64
+#define ROBO_I2C_ADDRESS 0x3C
+
+#define ROBO_BUTTON_DEBOUNCE_MS 30
+#define ROBO_OK_LONG_PRESS_MS 3000
+#define ROBO_REPEAT_DELAY_MS 350
+#define ROBO_REPEAT_INTERVAL_MS 100
+
+#define ROBO_HOME_IDLE_MS 60000UL
+#define ROBO_FACE_SLEEP_MS 120000UL
+
+#define ROBO_BLE_MAX_DEVICES 12
+#define ROBO_WIFI_MAX_NETWORKS 12
+
+#define ROBO_TRANSITION_MS 150
+#define ROBO_FRAME_MS 40        // 25 fps ceiling for menus
+#define ROBO_GAME_FRAME_MS 33   // 30 fps for games
+
+#define ROBO_BOOT_LOGO_MS 900
+#define ROBO_BOOT_OPEN_MS 700
